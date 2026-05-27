@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Simple General Knowledge Quiz</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Google Sans', Arial, sans-serif; background: #f0f4f9; }
+
+    #timer-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 999;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    #timer-bar .label {
+      font-size: 15px;
+      color: #444;
+      font-weight: 500;
+    }
+
+    #countdown {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a73e8;
+      letter-spacing: 2px;
+      min-width: 70px;
+      text-align: center;
+      transition: color 0.3s;
+    }
+
+    #countdown.warning { color: #f29900; }
+    #countdown.danger  { color: #d93025; animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    #expired-banner {
+      display: none;
+      background: #d93025;
+      color: white;
+      text-align: center;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: 600;
+      margin-top: 60px;
+    }
+
+    #form-container {
+      margin-top: 60px;
+      width: 100%;
+      height: calc(100vh - 60px);
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="timer-bar">
+    <span class="label">⏱ Time Remaining:</span>
+    <span id="countdown">--:--</span>
+  </div>
+
+  <div id="expired-banner">
+    ⛔ Time is up! The form is now closed.
+  </div>
+
+  <div id="form-container">
+    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLScnTqbDCexysowoU95VuHDRZh7wx4giZiaRuB8C6AMYEnFjOA/viewform?embedded=true"
+      width="100%" height="100%" frameborder="0" marginheight="0" marginwidth="0">
+      Loading...
+    </iframe>
+  </div>
+
+  <script>
+    var countdownEl = document.getElementById('countdown');
+    var expiredBanner = document.getElementById('expired-banner');
+    var formContainer = document.getElementById('form-container');
+
+    function startTimer(remainingMs) {
+      if (remainingMs <= 0) {
+        countdownEl.textContent = '00:00';
+        countdownEl.className = 'danger';
+        formContainer.style.display = 'none';
+        expiredBanner.style.display = 'block';
+        return;
+      }
+
+      var endTime = new Date().getTime() + remainingMs;
+
+      var interval = setInterval(function() {
+        var remaining = endTime - new Date().getTime();
+
+        if (remaining <= 0) {
+          clearInterval(interval);
+          countdownEl.textContent = '00:00';
+          countdownEl.className = 'danger';
+          formContainer.style.display = 'none';
+          expiredBanner.style.display = 'block';
+          return;
+        }
+
+        var minutes = Math.floor(remaining / 60000);
+        var seconds = Math.floor((remaining % 60000) / 1000);
+        countdownEl.textContent =
+          String(minutes).padStart(2, '0') + ':' +
+          String(seconds).padStart(2, '0');
+
+        if (remaining <= 60000) {
+          countdownEl.className = 'danger';
+        } else if (remaining <= 120000) {
+          countdownEl.className = 'warning';
+        } else {
+          countdownEl.className = '';
+        }
+      }, 1000);
+    }
+
+    google.script.run
+      .withSuccessHandler(function(remainingMs) {
+        if (remainingMs === -1 || remainingMs === null) {
+          countdownEl.textContent = 'N/A';
+          return;
+        }
+        startTimer(remainingMs);
+      })
+      .withFailureHandler(function(err) {
+        countdownEl.textContent = 'ERR';
+        console.error(err);
+      })
+      .getTimeRemaining();
+  </script>
+
+</body>
+</html>
